@@ -25,14 +25,18 @@
   button.secundari{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.6)}
   button.perill{background:#fff;color:var(--vermell);border-color:var(--vermell)}
   button.perill:hover{background:#fdecec}
+  .modal button.primari{background:var(--blau);color:#fff;border-color:var(--blau)}
+  .modal button.primari:hover{background:#163a5c}
+  .modal button.secundari{background:#fff;color:var(--blau);border-color:var(--blau)}
+  .modal button.secundari:hover{background:var(--blau-clar)}
   main{max-width:1280px;margin:20px auto 80px;padding:0 16px}
   .targeta{background:#fff;border:1px solid var(--vora);border-radius:12px;padding:16px 18px;margin-bottom:16px;
            box-shadow:0 1px 3px rgba(0,0,0,.05)}
   .targeta h2{font-size:1rem;margin:0 0 10px;color:var(--blau)}
   .graella{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
   label.camp{display:block;font-weight:600;margin-bottom:4px;font-size:.85rem}
-  input[type=text],input[type=number],select,textarea{
-    width:100%;padding:8px 10px;border:1px solid var(--vora);border-radius:8px;font:inherit;background:#fff}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--vora);
+                                                      border-radius:8px;font:inherit;background:#fff}
   textarea{resize:vertical;min-height:70px}
   .nota{font-size:.78rem;color:#5a6b7d;margin-top:4px}
   table{width:100%;border-collapse:collapse;font-size:.82rem}
@@ -57,7 +61,6 @@
   .barra-cerca input,.barra-cerca select{max-width:260px}
   .etiqueta{display:inline-block;padding:1px 8px;border-radius:20px;font-size:.72rem;font-weight:700}
   .et-ok{background:#e3f4ea;color:var(--verd)}
-  .et-no{background:#fdecec;color:var(--vermell)}
   .et-pend{background:var(--groc);color:#7a5d00}
   .modal-fons{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;
               justify-content:center;padding:30px 14px;z-index:60;overflow:auto}
@@ -66,8 +69,6 @@
   .modal .accions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
   .criteri{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
   .criteri input[type=number]{width:70px;padding:5px;border:1px solid var(--vora);border-radius:6px}
-  .desenvolupament-alumne{background:var(--gris);border-left:4px solid var(--blau);padding:8px 12px;
-                          border-radius:6px;white-space:pre-wrap;margin:6px 0 12px}
   @media print{
     header,.no-print,.accions-top{display:none !important}
     body{background:#fff}
@@ -86,17 +87,15 @@
   <div class="barra">
     <div class="sub">Espai de la professora · Les dades es desen en aquest navegador</div>
     <div class="accions-top no-print">
-      <button class="primari" id="btnNouAlumne">➕ Nou alumne</button>
-      <button class="primari" id="btnPdf">📄 Exportar PDF</button>
-      <button class="primari" id="btnXls">📊 Exportar full de càlcul</button>
-      <button class="perill" id="btnEsborrarTot">🗑️ Esborrar tot</button>
+      <button type="button" class="primari" id="btnNouAlumne">➕ Nou alumne</button>
+      <button type="button" class="primari" id="btnPdf">📄 Exportar PDF</button>
+      <button type="button" class="primari" id="btnXls">📊 Exportar full de càlcul</button>
+      <button type="button" class="perill" id="btnEsborrarTot">🗑️ Esborrar tot</button>
     </div>
   </div>
 </header>
 
 <main>
-
-  <!-- ============ LLISTAT D'ALUMNES ============ -->
   <section class="targeta">
     <h2>Alumnes registrats</h2>
     <div class="barra-cerca no-print">
@@ -109,79 +108,51 @@
       <span class="nota" id="comptador"></span>
     </div>
     <div id="llistaAlumnes"></div>
-    <p class="nota" id="capAlumne">Encara no hi ha cap alumne. Fes clic a «Nou alumne» per començar.</p>
+    <p class="nota" id="capAlumne">Encara no hi ha cap alumne. Fes clic a «Nou alumne» o obre el fitxer de l'alumne en aquest mateix navegador.</p>
   </section>
 
-  <!-- ============ ESTADÍSTIQUES ============ -->
   <section class="targeta">
     <h2>Estadístiques de la prova</h2>
     <div class="resum" id="estadistiques"></div>
     <p class="nota">Calculades sobre els alumnes amb la prova completada (test + desenvolupament).</p>
   </section>
 
-  <!-- ============ TAULA GLOBAL (per exportar/imprimir) ============ -->
   <section class="targeta" id="seccioTaulaGlobal">
     <h2>Resultats globals (ordre de la prova)</h2>
     <div class="taula-scroll">
       <table id="taulaGlobal">
         <thead>
           <tr>
-            <th>Alumne</th>
-            <th>Núm.</th>
-            <th>Títol de la pregunta</th>
-            <th>Resposta correcta</th>
-            <th>Resposta de l'alumne</th>
-            <th>Resultat</th>
-            <th>Punts</th>
+            <th>Alumne</th><th>Núm.</th><th>Títol de la pregunta</th>
+            <th>Resposta correcta</th><th>Resposta de l'alumne</th>
+            <th>Resultat</th><th>Punts</th>
           </tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
   </section>
-
 </main>
 
-<!-- ============ MODAL: FITXA DE L'ALUMNE ============ -->
 <div class="modal-fons amagat" id="modalFons">
   <div class="modal" id="modal">
     <h3 id="modalTitol">Fitxa de l'alumne</h3>
     <div class="graella">
-      <div>
-        <label class="camp" for="fNom">Nom i cognoms *</label>
-        <input type="text" id="fNom" autocomplete="name">
-      </div>
-      <div>
-        <label class="camp" for="fGrup">Grup / classe</label>
-        <input type="text" id="fGrup">
-      </div>
-      <div>
-        <label class="camp" for="fData">Data de la prova</label>
-        <input type="text" id="fData" value="18/12/2026">
-      </div>
-      <div>
-        <label class="camp" for="fInici">Hora d'inici</label>
-        <input type="text" id="fInici" placeholder="HH:MM">
-      </div>
-      <div>
-        <label class="camp" for="fFinal">Hora d'acabament</label>
-        <input type="text" id="fFinal" placeholder="HH:MM">
-      </div>
+      <div><label class="camp" for="fNom">Nom i cognoms *</label><input type="text" id="fNom" autocomplete="name"></div>
+      <div><label class="camp" for="fGrup">Grup / classe</label><input type="text" id="fGrup"></div>
+      <div><label class="camp" for="fData">Data de la prova</label><input type="text" id="fData" value="18/12/2026"></div>
+      <div><label class="camp" for="fInici">Hora d'inici</label><input type="text" id="fInici" placeholder="HH:MM"></div>
+      <div><label class="camp" for="fFinal">Hora d'acabament</label><input type="text" id="fFinal" placeholder="HH:MM"></div>
     </div>
 
     <h3 style="margin-top:18px">Part 1. Test (7 punts · 0,20 per encert)</h3>
     <p class="nota">Marca la resposta de l'alumne. L'ordre és el de la prova annexada.</p>
     <div class="taula-scroll" style="max-height:none">
       <table id="taulaFormulari">
-        <thead>
-          <tr>
-            <th>Núm.</th>
-            <th>Títol de la pregunta</th>
-            <th>Resposta correcta</th>
-            <th>Resposta de l'alumne</th>
-            <th>Resultat</th>
-          </tr>
-        </thead>
+        <thead><tr>
+          <th>Núm.</th><th>Títol de la pregunta</th><th>Resposta correcta</th>
+          <th>Resposta de l'alumne</th><th>Resultat</th>
+        </tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -189,32 +160,25 @@
     <h3 style="margin-top:18px">Part 2. Desenvolupament (3 punts)</h3>
     <p class="nota">Enganxa o escriu la resposta de l'alumne i puntua els tres criteris (0–1 cadascun).</p>
     <textarea id="fDesenvolupament" placeholder="Resposta de l'alumne…"></textarea>
-    <div class="criteri">
-      <input type="number" min="0" max="1" step="0.25" value="0" data-criteri="0">
-      <span>Identifica la temperatura corporal com la variable regulada.</span>
-    </div>
-    <div class="criteri">
-      <input type="number" min="0" max="1" step="0.25" value="0" data-criteri="1">
-      <span>Descriu el temblor com a contraccions musculars involuntàries i repetides.</span>
-    </div>
-    <div class="criteri">
-      <input type="number" min="0" max="1" step="0.25" value="0" data-criteri="2">
-      <span>Explica que les contraccions produeixen calor i ajuden a mantenir la temperatura corporal.</span>
-    </div>
+    <div class="criteri"><input type="number" min="0" max="1" step="0.25" value="0" data-criteri="0"><span>Identifica la temperatura corporal com la variable regulada.</span></div>
+    <div class="criteri"><input type="number" min="0" max="1" step="0.25" value="0" data-criteri="1"><span>Descriu el temblor com a contraccions musculars involuntàries i repetides.</span></div>
+    <div class="criteri"><input type="number" min="0" max="1" step="0.25" value="0" data-criteri="2"><span>Explica que les contraccions produeixen calor i ajuden a mantenir la temperatura corporal.</span></div>
 
     <div class="resum" id="resumModal"></div>
 
     <div class="accions">
-      <button class="secundari" id="btnCancelarFitxa" style="color:var(--blau);border-color:var(--blau)">Cancel·lar</button>
-      <button class="primari" id="btnDesarFitxa" style="background:var(--blau);color:#fff">Desar fitxa</button>
+      <button type="button" class="secundari" id="btnCancelarFitxa">Cancel·lar</button>
+      <button type="button" class="primari" id="btnDesarFitxa">Desar fitxa</button>
     </div>
   </div>
 </div>
 
 <script>
-/* =====================================================================
-   1. DADES DE LA PROVA (35 preguntes, ordre de l'annex)
-   ===================================================================== */
+/* ================== UTILITATS DOM ================== */
+const $  = (s)=>document.querySelector(s);
+const $$ = (s)=>document.querySelectorAll(s);
+
+/* ================== PREGUNTES (35) — MATEIXES QUE AL FITXER DE L'ALUMNE ================== */
 const PREGUNTES = [
  { titol:"Quina d'aquestes preguntes estudia la fisiologia?", correct:1,
    opcions:["On es troba el bíceps?","Com genera força el bíceps en contreure's?","En quin os s'insereix el tendó del bíceps?","Quina forma té el bíceps?"]},
@@ -258,7 +222,7 @@ const PREGUNTES = [
    opcions:["Nuclis vestibulars.","Nuclis hipotalàmics.","Ganglis basals.","Nuclis del tàlem visual."]},
  { titol:"Informació que permet saber la flexió/extensió del genoll amb els ulls tancats", correct:3,
    opcions:["Vestibular.","Nociceptiva.","Visual.","Propioceptiva."]},
- { titol:"Respota que explica cor accelerat i mans suades abans d'escena", correct:0,
+ { titol:"Resposta que explica cor accelerat i mans suades abans d'escena", correct:0,
    opcions:["Augment de l'activitat simpàtica.","Augment de l'activitat parasimpàtica.","Disminució de l'activitat autònoma.","Activació voluntària de la musculatura esquelètica."]},
  { titol:"Via que porta l'ordre del SNC al quàdriceps en un développé", correct:2,
    opcions:["Aferent somàtica.","Eferent autònoma.","Eferent somàtica.","Aferent autònoma."]},
@@ -288,104 +252,79 @@ const PREGUNTES = [
    opcions:["Endometri.","Miometri.","Fol·licle ovàric.","Cos luti."]}
 ];
 
+const DESENVOLUPAMENT_CA = "En una sala d'assaig freda, una ballarina està una estona quieta i comença a tiritar. Explica com aquest tremor ajuda a regular la seva temperatura corporal.";
 const LLETRES = ["A","B","C","D"];
 const CLAU_STORAGE = "fisiologia_respostes_v1";
 
-/* =====================================================================
-   2. ESTAT I PERSISTÈNCIA
-   ===================================================================== */
 let alumnes = [];
 let idEditat = null;
 
 function carrega(){
-  try{
-    const raw = localStorage.getItem(CLAU_STORAGE);
-    alumnes = raw ? JSON.parse(raw) : [];
-  }catch(e){ alumnes = []; }
+  try{ alumnes = JSON.parse(localStorage.getItem(CLAU_STORAGE) || "[]"); }catch(e){ alumnes = []; }
 }
-function desa(){
-  localStorage.setItem(CLAU_STORAGE, JSON.stringify(alumnes));
-}
+function desa(){ localStorage.setItem(CLAU_STORAGE, JSON.stringify(alumnes)); }
 
-/* =====================================================================
-   3. UTILITATS DE CÀLCUL
-   ===================================================================== */
+/* ================== PUNTUACIÓ ================== */
 function puntsTest(respostes){
   let encerts = 0;
-  respostes.forEach((r, i)=>{ if(r === PREGUNTES[i].correct) encerts++; });
+  (respostes||[]).forEach((r,i)=>{ if(r === PREGUNTES[i].correct) encerts++; });
   return { encerts, punts: encerts * 0.20 };
 }
 function puntsDesenvolupament(a){
   if(!a.desenvolupament) return 0;
-  return Math.min(3, (a.desenvolupament.criteris || []).reduce((s,v)=>s+(Number(v)||0),0));
+  return Math.min(3, (a.desenvolupament.criteris||[0,0,0]).reduce((s,v)=>s+(Number(v)||0),0));
 }
-function totalAlumne(a){
-  return puntsTest(a.respostes).punts + puntsDesenvolupament(a);
-}
+function totalAlumne(a){ return puntsTest(a.respostes).punts + puntsDesenvolupament(a); }
 function estatAlumne(a){
-  const teTotes = a.respostes.every(r => r !== null && r !== undefined);
+  const teTotes = (a.respostes||[]).every(r => r !== null && r !== undefined);
   const teDev = (a.desenvolupament?.criteris || []).some(v => Number(v) > 0);
-  if(teTotes && teDev) return "complet";
-  if(teTotes) return "pendent";
-  return "pendent";
+  return teTotes && teDev ? "complet" : "pendent";
 }
-function resumTextual(a){
-  return `${(puntsTest(a.respostes).punts).toFixed(2)} + ${puntsDesenvolupament(a).toFixed(2)} = ${totalAlumne(a).toFixed(2)} / 10`;
-}
-function escapeHtml(s){
-  return String(s ?? "").replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-}
+function escapeHtml(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-/* =====================================================================
-   4. LLISTAT D'ALUMNES
-   ===================================================================== */
+/* ================== LLISTAT ================== */
 function renderLlista(){
-  const cerca = ($("#cerca").value || "").toLowerCase().trim();
+  const cerca = ($("#cerca").value||"").toLowerCase().trim();
   const filtre = $("#filtreEstat").value;
-  const contenidor = $("#llistaAlumnes");
-  contenidor.innerHTML = "";
+  const cont = $("#llistaAlumnes");
+  cont.innerHTML = "";
 
   const filtrats = alumnes.filter(a=>{
     if(cerca && !a.nom.toLowerCase().includes(cerca)) return false;
     if(filtre !== "tots" && estatAlumne(a) !== filtre) return false;
     return true;
   });
-
   $("#comptador").textContent = `${filtrats.length} de ${alumnes.length} alumnes`;
   $("#capAlumne").classList.toggle("amagat", alumnes.length > 0);
 
   filtrats.forEach(a=>{
-    const pTest = puntsTest(a.respostes).punts;
-    const pDev = puntsDesenvolupament(a);
-    const total = pTest + pDev;
-    const estat = estatAlumne(a);
-    const et = estat === "complet"
+    const pT = puntsTest(a.respostes).punts;
+    const pD = puntsDesenvolupament(a);
+    const total = pT + pD;
+    const et = estatAlumne(a)==="complet"
       ? `<span class="etiqueta et-ok">Complet</span>`
       : `<span class="etiqueta et-pend">Pendent de correcció</span>`;
-
     const fila = document.createElement("div");
     fila.className = "fila-alumne";
     fila.innerHTML = `
       <div>
         <div class="nom">${escapeHtml(a.nom)} ${et}</div>
         <div class="meta">${escapeHtml(a.grup||"—")} · ${escapeHtml(a.data||"—")} · Inici ${escapeHtml(a.inici||"—")} · Final ${escapeHtml(a.final||"—")}</div>
-        <div class="meta">Test ${pTest.toFixed(2)}/7 · Desenvolupament ${pDev.toFixed(2)}/3 · <strong>Total ${total.toFixed(2)}/10</strong></div>
+        <div class="meta">Test ${pT.toFixed(2)}/7 · Desenvolupament ${pD.toFixed(2)}/3 · <strong>Total ${total.toFixed(2)}/10</strong></div>
       </div>
       <div class="accions no-print">
-        <button class="primari" data-accio="editar" data-id="${a.id}">✏️ Editar</button>
-        <button class="perill" data-accio="esborrar" data-id="${a.id}">🗑️ Esborrar</button>
+        <button type="button" class="primari" data-accio="editar" data-id="${a.id}">✏️ Editar</button>
+        <button type="button" class="perill" data-accio="esborrar" data-id="${a.id}">🗑️ Esborrar</button>
       </div>`;
-    contenidor.appendChild(fila);
+    cont.appendChild(fila);
   });
-
-  contenidor.querySelectorAll("button[data-accio]").forEach(b=>{
+  cont.querySelectorAll("button[data-accio]").forEach(b=>{
     b.addEventListener("click", ()=>{
       const id = b.dataset.id;
       if(b.dataset.accio === "editar") obreFitxa(id);
       if(b.dataset.accio === "esborrar") esborraAlumne(id);
     });
   });
-
   renderEstadistiques();
   renderTaulaGlobal();
 }
@@ -397,20 +336,16 @@ function renderEstadistiques(){
   const maxim = totals.length ? Math.max(...totals) : 0;
   const minim = totals.length ? Math.min(...totals) : 0;
   const aprovats = totals.filter(v => v >= 5).length;
-  const pctAprovats = totals.length ? Math.round((aprovats/totals.length)*100) : 0;
-
+  const pct = totals.length ? Math.round((aprovats/totals.length)*100) : 0;
   $("#estadistiques").innerHTML = `
     <div><span>Alumnes</span><b>${alumnes.length}</b></div>
     <div><span>Completats</span><b>${complets.length}</b></div>
     <div><span>Mitjana</span><b>${mitjana.toFixed(2)} / 10</b></div>
     <div><span>Màxim</span><b>${maxim.toFixed(2)}</b></div>
     <div><span>Mínim</span><b>${minim.toFixed(2)}</b></div>
-    <div><span>Aprovats</span><b>${aprovats} (${pctAprovats} %)</b></div>`;
+    <div><span>Aprovats</span><b>${aprovats} (${pct} %)</b></div>`;
 }
 
-/* =====================================================================
-   5. TAULA GLOBAL (per alumne i per pregunta, ordre de la prova)
-   ===================================================================== */
 function renderTaulaGlobal(){
   const tbody = $("#taulaGlobal tbody");
   tbody.innerHTML = "";
@@ -419,38 +354,32 @@ function renderTaulaGlobal(){
     return;
   }
   alumnes.forEach(a=>{
-    PREGUNTES.forEach((p, i)=>{
-      const triada = a.respostes[i];
+    PREGUNTES.forEach((p,i)=>{
+      const triada = a.respostes?.[i];
       const encert = triada === p.correct;
-      const alumneTxt = (triada === null || triada === undefined)
+      const alumneTxt = (triada===null||triada===undefined)
         ? "<em>(en blanc)</em>"
         : `${LLETRES[triada]}. ${escapeHtml(p.opcions[triada])}`;
       const correctaTxt = `${LLETRES[p.correct]}. ${escapeHtml(p.opcions[p.correct])}`;
       const tr = document.createElement("tr");
-      tr.className = encert ? "encert" : (triada === null || triada === undefined ? "pendent" : "error");
-      tr.innerHTML = `
-        <td>${escapeHtml(a.nom)}</td>
-        <td>${i+1}</td>
-        <td>${escapeHtml(p.titol)}</td>
-        <td>${correctaTxt}</td>
-        <td>${alumneTxt}</td>
-        <td>${encert ? "Correcte" : (triada===null||triada===undefined ? "En blanc" : "Incorrecte")}</td>
-        <td>${encert ? "0,20" : "0"}</td>`;
+      tr.className = encert ? "encert" : (triada===null||triada===undefined ? "pendent" : "error");
+      tr.innerHTML = `<td>${escapeHtml(a.nom)}</td><td>${i+1}</td><td>${escapeHtml(p.titol)}</td>
+                      <td>${correctaTxt}</td><td>${alumneTxt}</td>
+                      <td>${encert ? "Correcte" : (triada===null||triada===undefined ? "En blanc" : "Incorrecte")}</td>
+                      <td>${encert?"0,20":"0"}</td>`;
       tbody.appendChild(tr);
     });
-    // fila resum de l'alumne
+    const pT = puntsTest(a.respostes).punts;
+    const pD = puntsDesenvolupament(a);
     const trResum = document.createElement("tr");
     trResum.style.background = "#fafcff";
-    trResum.innerHTML = `
-      <td colspan="6" style="text-align:right;font-weight:700">Resum ${escapeHtml(a.nom)} (test + desenvolupament)</td>
-      <td style="font-weight:700">${resumTextual(a)}</td>`;
+    trResum.innerHTML = `<td colspan="6" style="text-align:right;font-weight:700">Resum ${escapeHtml(a.nom)}</td>
+                         <td style="font-weight:700">${pT.toFixed(2)} + ${pD.toFixed(2)} = ${(pT+pD).toFixed(2)} / 10</td>`;
     tbody.appendChild(trResum);
   });
 }
 
-/* =====================================================================
-   6. FITXA DE L'ALUMNE (modal)
-   ===================================================================== */
+/* ================== FITXA ================== */
 function obreFitxa(id){
   idEditat = id || null;
   const a = id ? alumnes.find(x=>x.id===id) : null;
@@ -462,16 +391,14 @@ function obreFitxa(id){
   $("#fFinal").value = a?.final || "";
   $("#fDesenvolupament").value = a?.desenvolupament?.text || "";
 
-  // criteris
   const criteris = a?.desenvolupament?.criteris || [0,0,0];
-  document.querySelectorAll("#modal input[data-criteri]").forEach(inp=>{
+  $$("#modal input[data-criteri]").forEach(inp=>{
     inp.value = Number(criteris[Number(inp.dataset.criteri)]) || 0;
   });
 
-  // taula del formulari
   const tbody = document.querySelector("#taulaFormulari tbody");
   tbody.innerHTML = "";
-  PREGUNTES.forEach((p, i)=>{
+  PREGUNTES.forEach((p,i)=>{
     const triada = a?.respostes?.[i] ?? null;
     const encert = triada === p.correct;
     const tr = document.createElement("tr");
@@ -483,15 +410,14 @@ function obreFitxa(id){
       <td>
         <select data-pregunta="${i}">
           <option value="">— en blanc —</option>
-          ${p.opcions.map((op, j)=>`<option value="${j}" ${triada===j?"selected":""}>${LLETRES[j]}. ${escapeHtml(op)}</option>`).join("")}
+          ${p.opcions.map((op,j)=>`<option value="${j}" ${triada===j?"selected":""}>${LLETRES[j]}. ${escapeHtml(op)}</option>`).join("")}
         </select>
       </td>
-      <td class="resultat-cel·la">${encert ? "✔" : (triada===null||triada===undefined ? "—" : "✘")}</td>`;
+      <td class="resultat-cel·la">${encert?"✔":(triada===null||triada===undefined?"—":"✘")}</td>`;
     tbody.appendChild(tr);
   });
   actualitzaResumModal();
 
-  // esdeveniments
   tbody.querySelectorAll("select[data-pregunta]").forEach(sel=>{
     sel.addEventListener("change", ()=>{
       const i = Number(sel.dataset.pregunta);
@@ -503,7 +429,7 @@ function obreFitxa(id){
       actualitzaResumModal();
     });
   });
-  document.querySelectorAll("#modal input[data-criteri]").forEach(inp=>{
+  $$("#modal input[data-criteri]").forEach(inp=>{
     inp.addEventListener("input", ()=>{
       let v = Number(inp.value);
       if(isNaN(v)) v = 0;
@@ -518,38 +444,32 @@ function obreFitxa(id){
 
 function actualitzaResumModal(){
   const respostes = llegeixRespostesModal();
-  const pTest = puntsTest(respostes).punts;
-  const criteris = llegeixCriterisModal();
-  const pDev = Math.min(3, criteris.reduce((s,v)=>s+v,0));
+  const pT = puntsTest(respostes).punts;
+  const pD = Math.min(3, llegeixCriterisModal().reduce((s,v)=>s+v,0));
   $("#resumModal").innerHTML = `
-    <div><span>Test</span><b>${pTest.toFixed(2)} / 7</b></div>
-    <div><span>Desenvolupament</span><b>${pDev.toFixed(2)} / 3</b></div>
-    <div><span>Total</span><b>${(pTest+pDev).toFixed(2)} / 10</b></div>`;
+    <div><span>Test</span><b>${pT.toFixed(2)} / 7</b></div>
+    <div><span>Desenvolupament</span><b>${pD.toFixed(2)} / 3</b></div>
+    <div><span>Total</span><b>${(pT+pD).toFixed(2)} / 10</b></div>`;
 }
 
 function llegeixRespostesModal(){
-  const respostes = new Array(PREGUNTES.length).fill(null);
-  document.querySelectorAll("#taulaFormulari select[data-pregunta]").forEach(sel=>{
-    respostes[Number(sel.dataset.pregunta)] = sel.value === "" ? null : Number(sel.value);
+  const r = new Array(PREGUNTES.length).fill(null);
+  $$("#taulaFormulari select[data-pregunta]").forEach(sel=>{
+    r[Number(sel.dataset.pregunta)] = sel.value === "" ? null : Number(sel.value);
   });
-  return respostes;
+  return r;
 }
 function llegeixCriterisModal(){
-  const criteris = [0,0,0];
-  document.querySelectorAll("#modal input[data-criteri]").forEach(inp=>{
-    criteris[Number(inp.dataset.criteri)] = Number(inp.value) || 0;
+  const c = [0,0,0];
+  $$("#modal input[data-criteri]").forEach(inp=>{
+    c[Number(inp.dataset.criteri)] = Number(inp.value) || 0;
   });
-  return criteris;
+  return c;
 }
 
 function desaFitxa(){
   const nom = $("#fNom").value.trim();
   if(!nom){ alert("Cal indicar el nom de l'alumne."); return; }
-
-  const respostes = llegeixRespostesModal();
-  const criteris = llegeixCriterisModal();
-  const text = $("#fDesenvolupament").value.trim();
-
   const alumne = {
     id: idEditat || (Date.now().toString(36) + Math.random().toString(36).slice(2,6)),
     nom,
@@ -557,19 +477,16 @@ function desaFitxa(){
     data: $("#fData").value.trim(),
     inici: $("#fInici").value.trim(),
     final: $("#fFinal").value.trim(),
-    respostes,
-    desenvolupament: { text, criteris }
+    respostes: llegeixRespostesModal(),
+    desenvolupament: { text: $("#fDesenvolupament").value.trim(), criteris: llegeixCriterisModal() }
   };
-
   if(idEditat){
     const i = alumnes.findIndex(a=>a.id===idEditat);
     if(i >= 0) alumnes[i] = alumne;
   }else{
     alumnes.push(alumne);
   }
-  desa();
-  tancaModal();
-  renderLlista();
+  desa(); tancaModal(); renderLlista();
 }
 
 function esborraAlumne(id){
@@ -577,97 +494,92 @@ function esborraAlumne(id){
   if(!a) return;
   if(!confirm(`Esborrar la fitxa de «${a.nom}»?`)) return;
   alumnes = alumnes.filter(x=>x.id!==id);
-  desa();
-  renderLlista();
+  desa(); renderLlista();
 }
 
-function tancaModal(){
-  $("#modalFons").classList.add("amagat");
-  idEditat = null;
-}
+function tancaModal(){ $("#modalFons").classList.add("amagat"); idEditat = null; }
 
-/* =====================================================================
-   7. EXPORTACIÓ
-   ===================================================================== */
-function dadesExportacio(){
+/* ================== FORMAT UNIFICAT D'EXPORTACIÓ ================== */
+/* IDÈNTICA A LA DEL FITXER DE L'ALUMNE */
+function generaFilesExportacio(alumnes){
   const files = [];
   alumnes.forEach(a=>{
-    PREGUNTES.forEach((p, i)=>{
-      const triada = a.respostes[i];
+    PREGUNTES.forEach((p,i)=>{
+      const triada = a.respostes?.[i];
       files.push({
         Alumne: a.nom,
         Grup: a.grup || "",
         Data: a.data || "",
-        Inici: a.inici || "",
-        Final: a.final || "",
+        Hora_inici: a.inici || "",
+        Hora_final: a.final || "",
         Numero: i+1,
         Pregunta: p.titol,
         Resposta_correcta: `${LLETRES[p.correct]}. ${p.opcions[p.correct]}`,
         Resposta_alumne: (triada===null||triada===undefined) ? "(en blanc)" : `${LLETRES[triada]}. ${p.opcions[triada]}`,
         Resultat: triada===p.correct ? "Correcte" : (triada===null||triada===undefined ? "En blanc" : "Incorrecte"),
-        Punts: triada===p.correct ? 0.20 : 0
+        Punts: triada===p.correct ? 0.20 : 0,
+        Punts_test: "",
+        Punts_desenvolupament: "",
+        Punts_total: ""
       });
     });
-    // fila resum
     const pT = puntsTest(a.respostes).punts;
     const pD = puntsDesenvolupament(a);
     files.push({
-      Alumne: a.nom, Grup: a.grup || "", Data: a.data || "", Inici: a.inici || "", Final: a.final || "",
-      Numero: "", Pregunta: "RESUM (test + desenvolupament)",
-      Resposta_correcta: "", Resposta_alumne: "",
-      Resultat: `Test ${pT.toFixed(2)}/7 + Desenvolupament ${pD.toFixed(2)}/3`,
-      Punts: (pT+pD).toFixed(2)
-    });
-    // resposta de desenvolupament
-    files.push({
-      Alumne: a.nom, Grup: a.grup || "", Data: a.data || "", Inici: a.inici || "", Final: a.final || "",
-      Numero: "DEV", Pregunta: "Pregunta de desenvolupament (3 punts)",
+      Alumne: a.nom, Grup: a.grup || "", Data: a.data || "",
+      Hora_inici: a.inici || "", Hora_final: a.final || "",
+      Numero: "DEV",
+      Pregunta: DESENVOLUPAMENT_CA,
       Resposta_correcta: "Vegeu pauta de correcció",
       Resposta_alumne: a.desenvolupament?.text || "(en blanc)",
       Resultat: `Criteris: ${(a.desenvolupament?.criteris||[0,0,0]).join(" / ")}`,
-      Punts: puntsDesenvolupament(a).toFixed(2)
+      Punts: pD.toFixed(2),
+      Punts_test: "", Punts_desenvolupament: "", Punts_total: ""
+    });
+    files.push({
+      Alumne: a.nom, Grup: a.grup || "", Data: a.data || "",
+      Hora_inici: a.inici || "", Hora_final: a.final || "",
+      Numero: "RESUM",
+      Pregunta: "RESUM (test + desenvolupament)",
+      Resposta_correcta: "",
+      Resposta_alumne: "",
+      Resultat: `Test ${pT.toFixed(2)}/7 + Desenvolupament ${pD.toFixed(2)}/3`,
+      Punts: "",
+      Punts_test: pT.toFixed(2),
+      Punts_desenvolupament: pD.toFixed(2),
+      Punts_total: (pT+pD).toFixed(2)
     });
   });
   return files;
 }
 
 function exportaXLS(){
-  const files = dadesExportacio();
+  const files = generaFilesExportacio(alumnes);
   if(files.length === 0){ alert("No hi ha dades per exportar."); return; }
-
   if(typeof XLSX !== "undefined"){
     const ws = XLSX.utils.json_to_sheet(files);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Resultats");
     XLSX.writeFile(wb, "resultats_fisiologia.xlsx");
   }else{
-    // Fallback CSV compatible amb Excel
     const caps = Object.keys(files[0]);
     const linies = [caps.join(";")];
     files.forEach(f=>{
       linies.push(caps.map(c=>{
-        const v = String(f[c] ?? "").replace(/"/g, '""');
+        const v = String(f[c] ?? "").replace(/"/g,'""');
         return `"${v}"`;
       }).join(";"));
     });
-    const blob = new Blob(["\ufeff" + linies.join("\n")], {type:"text/csv;charset=utf-8;"});
+    const blob = new Blob(["\ufeff" + linies.join("\n")],{type:"text/csv;charset=utf-8;"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = "resultats_fisiologia.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    alert("S'ha generat un fitxer CSV (compatible amb Excel). Si vols XLSX, cal connexió a internet per carregar la llibreria.");
+    a.click(); URL.revokeObjectURL(url);
   }
 }
+function exportaPDF(){ window.print(); }
 
-function exportaPDF(){
-  // Imprimeix la pàgina actual en format PDF (el navegador permet desar com a PDF)
-  window.print();
-}
-
-/* =====================================================================
-   8. ESDEVENIMENTS
-   ===================================================================== */
+/* ================== ESDEVENIMENTS ================== */
 $("#btnNouAlumne").addEventListener("click", ()=>obreFitxa(null));
 $("#btnPdf").addEventListener("click", exportaPDF);
 $("#btnXls").addEventListener("click", exportaXLS);
@@ -683,9 +595,6 @@ $("#cerca").addEventListener("input", renderLlista);
 $("#filtreEstat").addEventListener("change", renderLlista);
 document.addEventListener("keydown", (e)=>{ if(e.key === "Escape") tancaModal(); });
 
-/* =====================================================================
-   9. ARRENCADA
-   ===================================================================== */
 carrega();
 renderLlista();
 </script>
