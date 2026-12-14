@@ -142,7 +142,6 @@
     <h3 id="modalTitol">Fitxa de l'alumne</h3>
     <div class="graella">
       <div><label class="camp" for="fNom">Nom i cognoms *</label><input type="text" id="fNom" autocomplete="name"></div>
-      <div><label class="camp" for="fGrup">Grup / classe</label><input type="text" id="fGrup"></div>
       <div><label class="camp" for="fData">Data de la prova</label><input type="text" id="fData" value="18/12/2026"></div>
       <div><label class="camp" for="fInici">Hora d'inici</label><input type="text" id="fInici" placeholder="HH:MM"></div>
       <div><label class="camp" for="fFinal">Hora d'acabament</label><input type="text" id="fFinal" placeholder="HH:MM"></div>
@@ -181,7 +180,7 @@
 const $  = (s)=>document.querySelector(s);
 const $$ = (s)=>document.querySelectorAll(s);
 
-/* ================== PREGUNTES (35) — MATEIXES QUE AL FITXER DE L'ALUMNE ================== */
+/* ================== PREGUNTES (35) ================== */
 const PREGUNTES = [
  { titol:"Quina d'aquestes preguntes estudia la fisiologia?", correct:1,
    opcions:["On es troba el bíceps?","Com genera força el bíceps en contreure's?","En quin os s'insereix el tendó del bíceps?","Quina forma té el bíceps?"]},
@@ -312,7 +311,7 @@ function renderLlista(){
     fila.innerHTML = `
       <div>
         <div class="nom">${escapeHtml(a.nom)} ${et}</div>
-        <div class="meta">${escapeHtml(a.grup||"—")} · ${escapeHtml(a.data||"—")} · Inici ${escapeHtml(a.inici||"—")} · Final ${escapeHtml(a.final||"—")}</div>
+        <div class="meta">${escapeHtml(a.data||"—")} · Inici ${escapeHtml(a.inici||"—")} · Final ${escapeHtml(a.final||"—")}</div>
         <div class="meta">Test ${pT.toFixed(2)}/7 · Desenvolupament ${pD.toFixed(2)}/3 · <strong>Total ${total.toFixed(2)}/10</strong></div>
       </div>
       <div class="accions no-print">
@@ -388,7 +387,6 @@ function obreFitxa(id){
   const a = id ? alumnes.find(x=>x.id===id) : null;
   $("#modalTitol").textContent = a ? "Editar fitxa de l'alumne" : "Nou alumne";
   $("#fNom").value = a?.nom || "";
-  $("#fGrup").value = a?.grup || "";
   $("#fData").value = a?.data || "18/12/2026";
   $("#fInici").value = a?.inici || "";
   $("#fFinal").value = a?.final || "";
@@ -476,7 +474,6 @@ function desaFitxa(){
   const alumne = {
     id: idEditat || (Date.now().toString(36) + Math.random().toString(36).slice(2,6)),
     nom,
-    grup: $("#fGrup").value.trim(),
     data: $("#fData").value.trim(),
     inici: $("#fInici").value.trim(),
     final: $("#fFinal").value.trim(),
@@ -502,8 +499,7 @@ function esborraAlumne(id){
 
 function tancaModal(){ $("#modalFons").classList.add("amagat"); idEditat = null; }
 
-/* ================== FORMAT UNIFICAT D'EXPORTACIÓ ================== */
-/* IDÈNTICA A LA DEL FITXER DE L'ALUMNE */
+/* ================== FORMAT UNIFICAT D'EXPORTACIÓ (sense Grup) ================== */
 function generaFilesExportacio(alumnes){
   const files = [];
   alumnes.forEach(a=>{
@@ -511,7 +507,6 @@ function generaFilesExportacio(alumnes){
       const triada = a.respostes?.[i];
       files.push({
         Alumne: a.nom,
-        Grup: a.grup || "",
         Data: a.data || "",
         Hora_inici: a.inici || "",
         Hora_final: a.final || "",
@@ -529,7 +524,7 @@ function generaFilesExportacio(alumnes){
     const pT = puntsTest(a.respostes).punts;
     const pD = puntsDesenvolupament(a);
     files.push({
-      Alumne: a.nom, Grup: a.grup || "", Data: a.data || "",
+      Alumne: a.nom, Data: a.data || "",
       Hora_inici: a.inici || "", Hora_final: a.final || "",
       Numero: "DEV",
       Pregunta: DESENVOLUPAMENT_CA,
@@ -540,7 +535,7 @@ function generaFilesExportacio(alumnes){
       Punts_test: "", Punts_desenvolupament: "", Punts_total: ""
     });
     files.push({
-      Alumne: a.nom, Grup: a.grup || "", Data: a.data || "",
+      Alumne: a.nom, Data: a.data || "",
       Hora_inici: a.inici || "", Hora_final: a.final || "",
       Numero: "RESUM",
       Pregunta: "RESUM (test + desenvolupament)",
@@ -592,14 +587,13 @@ function fusionaFitxes(noves){
   let afegides = 0, actualitzades = 0, rebutjades = 0;
   noves.forEach(a=>{
     if(!validaFitxa(a)){ rebutjades++; return; }
-    // Assegura camps mínims
     if(!a.id) a.id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-    if(!a.grup) a.grup = "";
     if(!a.data) a.data = "";
     if(!a.inici) a.inici = "";
     if(!a.final) a.final = "";
     if(!a.desenvolupament) a.desenvolupament = { text:"", criteris:[0,0,0] };
     if(!Array.isArray(a.desenvolupament.criteris)) a.desenvolupament.criteris = [0,0,0];
+    delete a.grup; // per si arriba un JSON antic amb grup
 
     const i = alumnes.findIndex(x=>x.id === a.id);
     if(i >= 0){
