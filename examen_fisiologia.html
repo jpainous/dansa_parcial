@@ -62,8 +62,11 @@
   .desenvolupament-alumne{background:var(--gris);border-left:4px solid var(--blau);padding:10px 14px;
                           border-radius:6px;white-space:pre-wrap;margin:8px 0 14px}
   .total-final{font-size:1.3rem;font-weight:700;color:var(--blau);text-align:right;margin-top:12px}
+  .caixa-enviament{background:#fff8e1;border:1px solid #f0c36b;border-radius:10px;padding:12px 14px;margin-top:12px}
+  .caixa-enviament h3{margin:0 0 6px;font-size:.95rem;color:#7a5d00}
+  .caixa-enviament ol{margin:6px 0 0 18px;padding:0;font-size:.85rem;color:#5a4a1a}
   @media print{
-    header,.accions,.no-print{display:none !important}
+    header,.accions,.no-print,.caixa-enviament{display:none !important}
     body{background:#fff}
     main{max-width:none;margin:0;padding:0}
     .targeta{border:none;box-shadow:none;page-break-inside:avoid}
@@ -117,7 +120,7 @@
       <button type="button" class="primari" id="botoLliurar">Lliurar i corregir</button>
       <button type="button" class="secundari" id="botoReiniciar">Reiniciar formulari</button>
     </div>
-    <p class="nota" id="notaPrivacitat">En lliurar, la fitxa es desa en aquest navegador i es pot exportar.</p>
+    <p class="nota" id="notaPrivacitat">En lliurar, la fitxa es desa en aquest navegador i es pot descarregar per enviar-la a la professora.</p>
   </section>
 
   <section id="informe" class="amagat">
@@ -139,7 +142,23 @@
       <p id="enunciatDesenvolupamentInforme" style="font-weight:600"></p>
       <div class="desenvolupament-alumne" id="respostaAlumneInforme"></div>
       <div class="total-final" id="totalFinal"></div>
-      <div class="accions no-print">
+
+      <!-- ===== OPCIÓ B: LLIURAMENT A LA PROFESSORA ===== -->
+      <div class="caixa-enviament no-print" id="caixaEnviament">
+        <h3>📤 Lliurament a la professora</h3>
+        <ol>
+          <li>Fes clic a <strong>«Descarregar fitxa (.json)»</strong> i desa el fitxer.</li>
+          <li>Fes clic a <strong>«Enviar per correu»</strong> i <strong>adjunta el fitxer</strong> que acabes de descarregar.</li>
+          <li>Si la professora t'ha indicat una altra via (Moodle, carpeta compartida…), puja-hi el mateix fitxer.</li>
+        </ol>
+        <div class="accions">
+          <button type="button" class="primari" id="botoJson">⬇️ Descarregar fitxa (.json)</button>
+          <button type="button" class="secundari" id="botoCorreu">✉️ Enviar per correu</button>
+        </div>
+        <p class="nota" id="notaEnviament">El correu no adjunta el fitxer automàticament: cal adjuntar-lo manualment.</p>
+      </div>
+
+      <div class="accions no-print" style="margin-top:14px">
         <button type="button" class="primari" id="botoPdf">📄 Exportar PDF</button>
         <button type="button" class="primari" id="botoXls">📊 Exportar full de càlcul</button>
         <button type="button" class="secundari" onclick="window.scrollTo({top:0,behavior:'smooth'})">Tornar a dalt</button>
@@ -164,7 +183,7 @@ const I18N = {
       capsaleraDesenvolupament:"Part 2. Pregunta de desenvolupament (3 punts)",
       instruccionsDesenvolupament:"En 3–5 línies, indica quina variable es regula, què fan els músculs en tiritar i com ajuda aquesta resposta davant del fred.",
       etResposta:"Resposta",botoLliurar:"Lliurar i corregir",botoReiniciar:"Reiniciar formulari",
-      notaPrivacitat:"En lliurar, la fitxa es desa en aquest navegador i es pot exportar.",
+      notaPrivacitat:"En lliurar, la fitxa es desa en aquest navegador i es pot descarregar per enviar-la a la professora.",
       titolInforme:"Informe de la prova",
       dadesAlumne:(n,g)=>`Alumne: <strong>${n||"(sense nom)"}</strong>${g?` · Grup: <strong>${g}</strong>`:""}`,
       iniciReal:"Hora d'inici",finalReal:"Hora d'acabament",durada:"Durada real",
@@ -175,7 +194,8 @@ const I18N = {
       senseResposta:"(en blanc)",botoPdf:"📄 Exportar PDF",botoXls:"📊 Exportar full de càlcul",
       alertLliurar:"Segur que vols lliurar la prova? Ja no podràs modificar les respostes.",
       alertNova:"Vols començar una prova nova? Es perdran les dades actuals.",
-      tempsEsgotat:"⏰ Temps esgotat: la prova s'ha lliurat automàticament."},
+      tempsEsgotat:"⏰ Temps esgotat: la prova s'ha lliurat automàticament.",
+      notaEnviament:"El correu no adjunta el fitxer automàticament: cal adjuntar-lo manualment."},
   es:{titol:"Examen parcial de Fisiología — Conservatori Superior de Dansa",
       subtitol:"1.º de Coreografía e Interpretación · 18 de diciembre de 2026 · 60 minutos · 10 puntos",
       inici:"Inicio",restant:"Tiempo restante",final:"Fin previsto",
@@ -185,7 +205,7 @@ const I18N = {
       capsaleraDesenvolupament:"Parte 2. Pregunta de desarrollo (3 puntos)",
       instruccionsDesenvolupament:"En 3–5 líneas, indica qué variable se regula, qué hacen los músculos al tiritar y cómo ayuda esa respuesta frente al frío.",
       etResposta:"Respuesta",botoLliurar:"Entregar y corregir",botoReiniciar:"Reiniciar formulario",
-      notaPrivacitat:"Al entregar, la ficha se guarda en este navegador y se puede exportar.",
+      notaPrivacitat:"Al entregar, la ficha se guarda en este navegador y se puede descargar para enviarla a la profesora.",
       titolInforme:"Informe de la prueba",
       dadesAlumne:(n,g)=>`Alumno: <strong>${n||"(sin nombre)"}</strong>${g?` · Grupo: <strong>${g}</strong>`:""}`,
       iniciReal:"Hora de inicio",finalReal:"Hora de finalización",durada:"Duración real",
@@ -196,7 +216,8 @@ const I18N = {
       senseResposta:"(en blanco)",botoPdf:"📄 Exportar PDF",botoXls:"📊 Exportar hoja de cálculo",
       alertLliurar:"¿Seguro que quieres entregar la prueba? Ya no podrás modificar las respuestas.",
       alertNova:"¿Quieres empezar una prueba nueva? Se perderán los datos actuales.",
-      tempsEsgotat:"⏰ Tiempo agotado: la prueba se ha entregado automáticamente."},
+      tempsEsgotat:"⏰ Tiempo agotado: la prueba se ha entregado automáticamente.",
+      notaEnviament:"El correo no adjunta el archivo automáticamente: hay que adjuntarlo manualmente."},
   en:{titol:"Physiology Midterm Exam — Conservatori Superior de Dansa",
       subtitol:"1st year of Choreography and Performance · 18 December 2026 · 60 minutes · 10 points",
       inici:"Start",restant:"Time left",final:"Expected end",
@@ -206,7 +227,7 @@ const I18N = {
       capsaleraDesenvolupament:"Part 2. Essay question (3 points)",
       instruccionsDesenvolupament:"In 3–5 lines, state which variable is regulated, what the muscles do when shivering, and how that response helps against the cold.",
       etResposta:"Answer",botoLliurar:"Submit and grade",botoReiniciar:"Reset form",
-      notaPrivacitat:"On submission, the record is saved in this browser and can be exported.",
+      notaPrivacitat:"On submission, the record is saved in this browser and can be downloaded to send to the teacher.",
       titolInforme:"Exam report",
       dadesAlumne:(n,g)=>`Student: <strong>${n||"(no name)"}</strong>${g?` · Group: <strong>${g}</strong>`:""}`,
       iniciReal:"Start time",finalReal:"End time",durada:"Actual duration",
@@ -217,7 +238,8 @@ const I18N = {
       senseResposta:"(blank)",botoPdf:"📄 Export PDF",botoXls:"📊 Export spreadsheet",
       alertLliurar:"Are you sure you want to submit? You won't be able to change your answers.",
       alertNova:"Start a new exam? Current data will be lost.",
-      tempsEsgotat:"⏰ Time's up: the exam has been submitted automatically."}
+      tempsEsgotat:"⏰ Time's up: the exam has been submitted automatically.",
+      notaEnviament:"The email does not attach the file automatically: you must attach it manually."}
 };
 
 /* ================== PREGUNTES (35) EN 3 IDIOMES ================== */
@@ -376,6 +398,7 @@ const CLAU_STORAGE = "fisiologia_respostes_v1"; // MATEIXA CLAU QUE EL FITXER DE
 /* ================== ESTAT ================== */
 let idioma = "ca";
 let inici = null, finalPrevist = null, intervalRellotge = null, lliurat = false;
+let ultimaFitxa = null; // fitxa desada en lliurar, per exportar-la
 
 /* ================== UTILITATS ================== */
 function t(k){ return I18N[idioma][k]; }
@@ -401,6 +424,7 @@ function renderFormulari(){
   $("#botoLliurar").textContent = t("botoLliurar");
   $("#botoReiniciar").textContent = t("botoReiniciar");
   $("#notaPrivacitat").textContent = t("notaPrivacitat");
+  $("#notaEnviament").textContent = t("notaEnviament");
 
   const cont = $("#contenidorTest");
   cont.innerHTML = "";
@@ -480,6 +504,13 @@ function lliura(automatic){
 
   const nom = $("#nom").value.trim();
   const grup = $("#grup").value.trim();
+  if(!nom){
+    alert("Cal indicar el nom i cognoms abans de lliurar.");
+    lliurat = false;
+    iniciaRellotge();
+    return;
+  }
+
   const respostes = PREGUNTES.map((p, idx)=>{
     const sel = document.querySelector(`input[name="p${idx}"]:checked`);
     return sel ? Number(sel.value) : null;
@@ -489,7 +520,7 @@ function lliura(automatic){
   const ara = new Date();
   const { punts: pTest } = puntsTest(respostes);
 
-  // === DESA LA FITXA AL LOCALSTORAGE AMB EL MATEIX ESQUEMA QUE LA PROFESSORA ===
+  // === FITXA AMB EL MATEIX ESQUEMA QUE LA PROFESSORA ===
   const alumne = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
     nom,
@@ -500,6 +531,9 @@ function lliura(automatic){
     respostes,
     desenvolupament: { text, criteris: [0,0,0] } // la professora puntua els criteris
   };
+  ultimaFitxa = alumne;
+
+  // Desa al localStorage (per si els dos fitxers s'obren al mateix navegador)
   let alumnes = [];
   try{ alumnes = JSON.parse(localStorage.getItem(CLAU_STORAGE) || "[]"); }catch(e){}
   alumnes.push(alumne);
@@ -538,7 +572,7 @@ function lliura(automatic){
 }
 
 /* ================== FORMAT UNIFICAT D'EXPORTACIÓ ================== */
-/* AQUESTA FUNCIÓ ÉS IDÈNTICA A LA DEL FITXER DE LA PROFESSORA */
+/* IDÈNTICA A LA DEL FITXER DE LA PROFESSORA */
 function generaFilesExportacio(alumnes){
   const files = [];
   alumnes.forEach(a=>{
@@ -564,7 +598,6 @@ function generaFilesExportacio(alumnes){
     });
     const pT = (a.respostes||[]).reduce((s,r,i)=>s+(r===PREGUNTES[i].correct?0.20:0),0);
     const pD = Math.min(3, (a.desenvolupament?.criteris||[0,0,0]).reduce((s,v)=>s+(Number(v)||0),0));
-    // Fila DEV
     files.push({
       Alumne: a.nom, Grup: a.grup || "", Data: a.data || "",
       Hora_inici: a.inici || "", Hora_final: a.final || "",
@@ -576,7 +609,6 @@ function generaFilesExportacio(alumnes){
       Punts: pD.toFixed(2),
       Punts_test: "", Punts_desenvolupament: "", Punts_total: ""
     });
-    // Fila RESUM
     files.push({
       Alumne: a.nom, Grup: a.grup || "", Data: a.data || "",
       Hora_inici: a.inici || "", Hora_final: a.final || "",
@@ -596,6 +628,7 @@ function generaFilesExportacio(alumnes){
 
 /* ================== EXPORTACIÓ ================== */
 function alumnesActuals(){
+  if(ultimaFitxa) return [ultimaFitxa];
   try{ return JSON.parse(localStorage.getItem(CLAU_STORAGE) || "[]"); }catch(e){ return []; }
 }
 
@@ -621,12 +654,47 @@ function exportaXLS(){
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = "resultats_fisiologia.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    a.click(); URL.revokeObjectURL(url);
   }
 }
 
 function exportaPDF(){ window.print(); }
+
+/* ================== OPCIÓ B: EXPORTAR FITXA (.json) ================== */
+function nomFitxerFitxa(a){
+  const net = (a.nom || "alumne").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+  return `fitxa_${net}_${(a.data||"").replace(/\//g,"-")}.json`;
+}
+
+function descarregaJson(){
+  const a = ultimaFitxa || (alumnesActuals().slice(-1)[0] || null);
+  if(!a){ alert("No s'ha trobat cap fitxa desada. Torna a lliurar la prova."); return; }
+  const blob = new Blob([JSON.stringify(a, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const el = document.createElement("a");
+  el.href = url; el.download = nomFitxerFitxa(a);
+  el.click(); URL.revokeObjectURL(url);
+}
+
+function enviaPerCorreu(){
+  const a = ultimaFitxa || (alumnesActuals().slice(-1)[0] || null);
+  if(!a){ alert("No s'ha trobat cap fitxa desada."); return; }
+  const assumpte = `Fitxa de l'examen de Fisiologia — ${a.nom}`;
+  const cos = [
+    `Alumne: ${a.nom}`,
+    `Grup: ${a.grup || "—"}`,
+    `Data: ${a.data}`,
+    `Hora d'inici: ${a.inici}`,
+    `Hora d'acabament: ${a.final}`,
+    ``,
+    `IMPORTANT: cal adjuntar el fitxer .json que s'ha descarregat amb el botó «Descarregar fitxa».`,
+    `Si no l'has descarregat, fes-ho abans d'enviar el correu.`
+  ].join("\n");
+  const url = `mailto:?subject=${encodeURIComponent(assumpte)}&body=${encodeURIComponent(cos)}`;
+  window.location.href = url;
+}
 
 /* ================== ESDEVENIMENTS ================== */
 $$(".idiomes button").forEach(b=>{
@@ -639,7 +707,7 @@ $$(".idiomes button").forEach(b=>{
 $("#botoLliurar").addEventListener("click", ()=>lliura(false));
 $("#botoReiniciar").addEventListener("click", ()=>{
   if(!confirm(t("alertNova"))) return;
-  lliurat = false; clearInterval(intervalRellotge);
+  lliurat = false; ultimaFitxa = null; clearInterval(intervalRellotge);
   $("#informe").classList.add("amagat");
   $("#formulari").classList.remove("amagat");
   $("#nom").value = ""; $("#grup").value = "";
@@ -652,6 +720,8 @@ $("#botoReiniciar").addEventListener("click", ()=>{
 });
 $("#botoPdf").addEventListener("click", exportaPDF);
 $("#botoXls").addEventListener("click", exportaXLS);
+$("#botoJson").addEventListener("click", descarregaJson);
+$("#botoCorreu").addEventListener("click", enviaPerCorreu);
 
 renderFormulari();
 iniciaRellotge();

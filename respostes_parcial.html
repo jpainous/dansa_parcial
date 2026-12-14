@@ -88,9 +88,12 @@
     <div class="sub">Espai de la professora · Les dades es desen en aquest navegador</div>
     <div class="accions-top no-print">
       <button type="button" class="primari" id="btnNouAlumne">➕ Nou alumne</button>
+      <button type="button" class="primari" id="btnImportar">📥 Importar fitxes (.json)</button>
       <button type="button" class="primari" id="btnPdf">📄 Exportar PDF</button>
       <button type="button" class="primari" id="btnXls">📊 Exportar full de càlcul</button>
+      <button type="button" class="secundari" id="btnExportarJson">💾 Exportar totes (.json)</button>
       <button type="button" class="perill" id="btnEsborrarTot">🗑️ Esborrar tot</button>
+      <input type="file" id="inputImportar" accept=".json,application/json" multiple class="amagat">
     </div>
   </div>
 </header>
@@ -108,7 +111,7 @@
       <span class="nota" id="comptador"></span>
     </div>
     <div id="llistaAlumnes"></div>
-    <p class="nota" id="capAlumne">Encara no hi ha cap alumne. Fes clic a «Nou alumne» o obre el fitxer de l'alumne en aquest mateix navegador.</p>
+    <p class="nota" id="capAlumne">Encara no hi ha cap alumne. Fes clic a «Nou alumne» o «Importar fitxes».</p>
   </section>
 
   <section class="targeta">
@@ -579,10 +582,74 @@ function exportaXLS(){
 }
 function exportaPDF(){ window.print(); }
 
+/* ================== OPCIÓ B: IMPORTAR FITXES (.json) ================== */
+function validaFitxa(a){
+  return a && typeof a.nom === "string" && Array.isArray(a.respostes)
+         && a.respostes.length === PREGUNTES.length;
+}
+
+function fusionaFitxes(noves){
+  let afegides = 0, actualitzades = 0, rebutjades = 0;
+  noves.forEach(a=>{
+    if(!validaFitxa(a)){ rebutjades++; return; }
+    // Assegura camps mínims
+    if(!a.id) a.id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    if(!a.grup) a.grup = "";
+    if(!a.data) a.data = "";
+    if(!a.inici) a.inici = "";
+    if(!a.final) a.final = "";
+    if(!a.desenvolupament) a.desenvolupament = { text:"", criteris:[0,0,0] };
+    if(!Array.isArray(a.desenvolupament.criteris)) a.desenvolupament.criteris = [0,0,0];
+
+    const i = alumnes.findIndex(x=>x.id === a.id);
+    if(i >= 0){
+      const actual = alumnes[i];
+      const teCriteris = (a.desenvolupament?.criteris || []).some(v=>Number(v)>0);
+      const actualTeCriteris = (actual.desenvolupament?.criteris || []).some(v=>Number(v)>0);
+      if(teCriteris && !actualTeCriteris){ alumnes[i] = a; actualitzades++; }
+    }else{
+      alumnes.push(a); afegides++;
+    }
+  });
+  desa();
+  renderLlista();
+  alert(`Importació completada:\n· Afegides: ${afegides}\n· Actualitzades: ${actualitzades}\n· Rebutjades: ${rebutjades}`);
+}
+
+/* ================== OPCIÓ B: EXPORTAR TOTES (.json) ================== */
+function exportaTotesJson(){
+  if(alumnes.length === 0){ alert("No hi ha dades per exportar."); return; }
+  const blob = new Blob([JSON.stringify(alumnes, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const el = document.createElement("a");
+  el.href = url;
+  el.download = `fitxes_fisiologia_${new Date().toISOString().slice(0,10)}.json`;
+  el.click(); URL.revokeObjectURL(url);
+}
+
 /* ================== ESDEVENIMENTS ================== */
 $("#btnNouAlumne").addEventListener("click", ()=>obreFitxa(null));
+$("#btnImportar").addEventListener("click", ()=>$("#inputImportar").click());
+$("#inputImportar").addEventListener("change", async (e)=>{
+  const fitxers = Array.from(e.target.files || []);
+  if(fitxers.length === 0) return;
+  const noves = [];
+  for(const f of fitxers){
+    try{
+      const text = await f.text();
+      const json = JSON.parse(text);
+      if(Array.isArray(json)) noves.push(...json);
+      else noves.push(json);
+    }catch(err){
+      alert(`No s'ha pogut llegir «${f.name}»: ${err.message}`);
+    }
+  }
+  fusionaFitxes(noves);
+  e.target.value = "";
+});
 $("#btnPdf").addEventListener("click", exportaPDF);
 $("#btnXls").addEventListener("click", exportaXLS);
+$("#btnExportarJson").addEventListener("click", exportaTotesJson);
 $("#btnEsborrarTot").addEventListener("click", ()=>{
   if(alumnes.length === 0) return;
   if(!confirm("Esborrar TOTES les fitxes d'alumnes? Aquesta acció no es pot desfer.")) return;
