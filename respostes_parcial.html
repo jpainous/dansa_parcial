@@ -74,6 +74,10 @@
   .caixa-nota input[type=number]{width:90px}
   .caixa-nota .ajuda{font-size:.78rem;color:#5a4a1a;margin-top:4px}
   .caixa-nota .resultat-validacio{font-size:.82rem;color:#7a5d00;margin-top:4px;font-style:italic}
+  .num-ordre{text-align:center;font-weight:700;color:var(--blau)}
+  .errònies{font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+  .barra-errors{display:inline-block;height:8px;background:var(--vermell);border-radius:4px;vertical-align:middle;margin-left:6px}
+  .barra-errors-fons{display:inline-block;width:120px;height:8px;background:#eee;border-radius:4px;vertical-align:middle}
   @media print{
     header,.no-print,.accions-top{display:none !important}
     body{background:#fff}
@@ -81,6 +85,7 @@
     .targeta{border:none;box-shadow:none;page-break-inside:avoid}
     .taula-scroll{max-height:none;overflow:visible;border:none}
     th{position:static}
+    .amagat-print{display:none !important}
   }
 </style>
 </head>
@@ -95,6 +100,7 @@
       <button type="button" class="primari" id="btnNouAlumne">➕ Nou alumne</button>
       <button type="button" class="primari" id="btnImportar">📥 Importar fitxes (.json)</button>
       <button type="button" class="primari" id="btnPdf">📄 Exportar PDF</button>
+      <button type="button" class="primari" id="btnPdfResum">📄 Exportar PDF resum</button>
       <button type="button" class="primari" id="btnXls">📊 Exportar full de càlcul</button>
       <button type="button" class="secundari" id="btnExportarJson">💾 Exportar totes (.json)</button>
       <button type="button" class="perill" id="btnEsborrarTot">🗑️ Esborrar tot</button>
@@ -104,7 +110,7 @@
 </header>
 
 <main>
-  <section class="targeta">
+  <section class="targeta" id="seccioAlumnes">
     <h2>Alumnes registrats</h2>
     <div class="barra-cerca no-print">
       <input type="text" id="cerca" placeholder="Cercar per nom…">
@@ -119,10 +125,51 @@
     <p class="nota" id="capAlumne">Encara no hi ha cap alumne. Fes clic a «Nou alumne» o «Importar fitxes».</p>
   </section>
 
-  <section class="targeta">
+  <section class="targeta" id="seccioEstadistiques">
     <h2>Estadístiques de la prova</h2>
     <div class="resum" id="estadistiques"></div>
     <p class="nota">Calculades sobre els alumnes amb la prova completada (test + desenvolupament).</p>
+  </section>
+
+  <!-- NOVA SECCIÓ: LLISTAT RESUM PER ALUMNE -->
+  <section class="targeta" id="seccioLlistatResum">
+    <h2>Llistat resum per alumne (ordenat per nom)</h2>
+    <p class="nota">El número entre [ ] indica les preguntes del test fallades. Si no n'hi ha cap, apareix «—».</p>
+    <div class="taula-scroll" style="max-height:none">
+      <table id="taulaLlistatResum">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Alumne</th>
+            <th>Preguntes errònies [ ]</th>
+            <th>Test (/7)</th>
+            <th>Desenvolupament (/3)</th>
+            <th>Global (/10)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- NOVA SECCIÓ: ESTADÍSTICA DE GRUP PER PREGUNTA -->
+  <section class="targeta" id="seccioEstadisticaPreguntes">
+    <h2>Estadística de grup per pregunta (errors)</h2>
+    <p class="nota">Ordenat de més a menys errors. «% error» es calcula sobre el total d'alumnes.</p>
+    <div class="taula-scroll" style="max-height:none">
+      <table id="taulaEstadisticaPreguntes">
+        <thead>
+          <tr>
+            <th>Núm.</th>
+            <th>Pregunta</th>
+            <th>Errors</th>
+            <th>% error</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </section>
 
   <section class="targeta" id="seccioTaulaGlobal">
@@ -285,7 +332,6 @@ function puntsTest(respostes){
   (respostes||[]).forEach((r,i)=>{ if(r === PREGUNTES[i].correct) encerts++; });
   return { encerts, punts: encerts * 0.20 };
 }
-/* El valor vàlid de la part oberta és la qualificació manual (notaDesenvolupament, 0–3, un decimal) */
 function puntsDesenvolupament(a){
   if(!a || !a.desenvolupament) return 0;
   const n = Number(a.desenvolupament.nota);
@@ -299,6 +345,16 @@ function estatAlumne(a){
   return teTotes && teDev ? "complet" : "pendent";
 }
 function escapeHtml(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* Retorna els números de les preguntes fallades (1–35) d'un alumne */
+function preguntesErronies(a){
+  const err = [];
+  PREGUNTES.forEach((p,i)=>{
+    const r = a.respostes?.[i];
+    if(r !== p.correct) err.push(i+1);
+  });
+  return err;
+}
 
 /* ================== LLISTAT ================== */
 function renderLlista(){
@@ -344,6 +400,8 @@ function renderLlista(){
     });
   });
   renderEstadistiques();
+  renderLlistatResum();
+  renderEstadisticaPreguntes();
   renderTaulaGlobal();
 }
 
@@ -362,6 +420,69 @@ function renderEstadistiques(){
     <div><span>Màxim</span><b>${maxim.toFixed(2)}</b></div>
     <div><span>Mínim</span><b>${minim.toFixed(2)}</b></div>
     <div><span>Aprovats</span><b>${aprovats} (${pct} %)</b></div>`;
+}
+
+/* ================== LLISTAT RESUM PER ALUMNE (NOU) ================== */
+function renderLlistatResum(){
+  const tbody = $("#taulaLlistatResum tbody");
+  tbody.innerHTML = "";
+  if(alumnes.length === 0){
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#5a6b7d">Sense dades.</td></tr>`;
+    return;
+  }
+  /* ordenat per nom (localeCompare en català) */
+  const ordenats = [...alumnes].sort((a,b)=>
+    (a.nom||"").localeCompare(b.nom||"", "ca", {sensitivity:"base"})
+  );
+  ordenats.forEach((a, idx)=>{
+    const pT = puntsTest(a.respostes).punts;
+    const pD = puntsDesenvolupament(a);
+    const total = pT + pD;
+    const err = preguntesErronies(a);
+    const errTxt = err.length ? `[${err.join(", ")}]` : "—";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="num-ordre">${idx+1}</td>
+      <td>${escapeHtml(a.nom)}</td>
+      <td class="errònies">${errTxt}</td>
+      <td>${pT.toFixed(2)}</td>
+      <td>${pD.toFixed(1)}</td>
+      <td><strong>${total.toFixed(2)}</strong></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ================== ESTADÍSTICA DE GRUP PER PREGUNTA (NOU) ================== */
+function renderEstadisticaPreguntes(){
+  const tbody = $("#taulaEstadisticaPreguntes tbody");
+  tbody.innerHTML = "";
+  const n = alumnes.length;
+  if(n === 0){
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#5a6b7d">Sense dades.</td></tr>`;
+    return;
+  }
+  const comptador = new Array(PREGUNTES.length).fill(0);
+  alumnes.forEach(a=>{
+    PREGUNTES.forEach((p,i)=>{
+      const r = a.respostes?.[i];
+      if(r !== p.correct) comptador[i]++;
+    });
+  });
+  const files = PREGUNTES.map((p,i)=>({
+    num: i+1, titol: p.titol, errors: comptador[i], pct: Math.round((comptador[i]/n)*100)
+  })).sort((a,b)=> b.errors - a.errors || a.num - b.num);
+
+  files.forEach(f=>{
+    const ample = f.pct; /* 0-100 */
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="num-ordre">${f.num}</td>
+      <td>${escapeHtml(f.titol)}</td>
+      <td>${f.errors}</td>
+      <td>${f.pct} %</td>
+      <td><span class="barra-errors-fons"><span class="barra-errors" style="width:${ample}%"></span></span></td>`;
+    tbody.appendChild(tr);
+  });
 }
 
 function renderTaulaGlobal(){
@@ -408,19 +529,16 @@ function obreFitxa(id){
   $("#fFinal").value = a?.final || "";
   $("#fDesenvolupament").value = a?.desenvolupament?.text || "";
 
-  /* Valor de la qualificació manual (0–3, un decimal) */
   const nota = (a?.desenvolupament && typeof a.desenvolupament.nota === "number")
     ? a.desenvolupament.nota : 0;
   $("#fNotaDesenvolupament").value = Number(nota).toFixed(1);
 
-  /* Reinicia el resultat de validació */
   $("#resultatValidacio").textContent = "";
   $("#detallCriteris").textContent = "";
 
   const tbody = document.querySelector("#taulaFormulari tbody");
   tbody.innerHTML = "";
   PREGUNTES.forEach((p,i)=>{
-    /* 1) PER DEFECTE, LA RESPOSTA CORRECTA (si no hi ha resposta desada) */
     const triada = (a && a.respostes && a.respostes[i] !== undefined && a.respostes[i] !== null)
       ? a.respostes[i] : p.correct;
     const encert = triada === p.correct;
@@ -452,7 +570,6 @@ function obreFitxa(id){
     });
   });
 
-  /* 2) El camp de qualificació manual és el valor vàlid */
   const inpNota = $("#fNotaDesenvolupament");
   inpNota.addEventListener("input", ()=>{
     let v = Number(String(inpNota.value).replace(",", "."));
@@ -485,35 +602,25 @@ function llegeixRespostesModal(){
 }
 
 /* ================== VALIDACIÓ ORIENTATIVA DEL TEXT OBERT ================== */
-/* Retorna {punts: 0..3, criteris:[0..1,0..1,0..1], detall:"..."} segons paraules clau */
 function suggereixPuntuacio(text){
   const t = (text||"").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const c = [0,0,0];
-
-  /* Criteri 0: identifica la temperatura corporal com la variable regulada */
   if(/(temperatura|termoreg|calor corporal|temperatura corporal)/.test(t)) c[0] = 1;
-
-  /* Criteri 1: descriu el temblor com a contraccions musculars involuntàries i repetides */
   const teTemblor = /(tirit|tremol|temblor|shiver|tremor)/.test(t);
   const teContraccio = /(contracc|contract|contraccion)/.test(t);
   const teInvoluntari = /(involunt|involuntari|automatic|no voluntari)/.test(t);
   const teRepetit = /(repet|reiterad|continu|successi|repetid)/.test(t);
   if(teTemblor && teContraccio && (teInvoluntari || teRepetit)) c[1] = 1;
   else if(teTemblor && teContraccio) c[1] = 0.5;
-
-  /* Criteri 2: explica que les contraccions produeixen calor i ajuden a mantenir la temperatura */
   const teCalor = /(calor|escalf|thermogen|termogen|allibera.*calor|produeix.*calor)/.test(t);
   const teManté = /(manten|conserv|regular|equilibri|homeostas|estabil)/.test(t);
   if(teCalor && teManté) c[2] = 1;
   else if(teCalor) c[2] = 0.5;
-
   const total = Math.round((c[0]+c[1]+c[2])*10)/10;
   return { punts: total, criteris: c };
 }
 
-/* Botó «Suggerir puntuació»: analitza el text i proposa un valor, però NO sobreescriu
-   el camp de qualificació sense que la professora ho vulgui. Mostra el resultat. */
 $("#btnSuggerir").addEventListener("click", ()=>{
   const text = $("#fDesenvolupament").value;
   if(!text.trim()){
@@ -618,22 +725,73 @@ function generaFilesExportacio(alumnes){
   return files;
 }
 
+/* NOVA: files per a la segona fulla (llistat resum) */
+function generaFilesLlistatResum(alumnes){
+  const ordenats = [...alumnes].sort((a,b)=>
+    (a.nom||"").localeCompare(b.nom||"", "ca", {sensitivity:"base"})
+  );
+  return ordenats.map((a, idx)=>{
+    const pT = puntsTest(a.respostes).punts;
+    const pD = puntsDesenvolupament(a);
+    const err = preguntesErronies(a);
+    return {
+      Numero: idx+1,
+      Alumne: a.nom,
+      Preguntes_errònies: err.length ? `[${err.join(", ")}]` : "—",
+      Test: pT.toFixed(2),
+      Desenvolupament: pD.toFixed(1),
+      Global: (pT+pD).toFixed(2)
+    };
+  });
+}
+
+/* NOVA: files per a la tercera fulla (estadística de grup per pregunta) */
+function generaFilesEstadisticaPreguntes(alumnes){
+  const n = alumnes.length;
+  const comptador = new Array(PREGUNTES.length).fill(0);
+  alumnes.forEach(a=>{
+    PREGUNTES.forEach((p,i)=>{
+      const r = a.respostes?.[i];
+      if(r !== p.correct) comptador[i]++;
+    });
+  });
+  return PREGUNTES.map((p,i)=>({
+    Numero: i+1,
+    Pregunta: p.titol,
+    Errors: comptador[i],
+    Percentatge_error: n ? Math.round((comptador[i]/n)*100) + " %" : "—"
+  })).sort((a,b)=> b.Errors - a.Errors || a.Numero - b.Numero);
+}
+
 function exportaXLS(){
   const files = generaFilesExportacio(alumnes);
   if(files.length === 0){ alert("No hi ha dades per exportar."); return; }
   if(typeof XLSX !== "undefined"){
-    const ws = XLSX.utils.json_to_sheet(files);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Resultats");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(files), "Resultats");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(generaFilesLlistatResum(alumnes)), "Llistat resum");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(generaFilesEstadisticaPreguntes(alumnes)), "Estadística preguntes");
     XLSX.writeFile(wb, "resultats_fisiologia.xlsx");
   }else{
-    const caps = Object.keys(files[0]);
-    const linies = [caps.join(";")];
-    files.forEach(f=>{
-      linies.push(caps.map(c=>{
-        const v = String(f[c] ?? "").replace(/"/g,'""');
-        return `"${v}"`;
-      }).join(";"));
+    /* CSV: concatenem les tres seccions */
+    const blocs = [
+      {titol:"RESULTATS DETALLATS", files: files},
+      {titol:"LLISTAT RESUM PER ALUMNE", files: generaFilesLlistatResum(alumnes)},
+      {titol:"ESTADÍSTICA DE GRUP PER PREGUNTA", files: generaFilesEstadisticaPreguntes(alumnes)}
+    ];
+    const linies = [];
+    blocs.forEach((b, bi)=>{
+      if(bi) linies.push("");
+      linies.push(`### ${b.titol} ###`);
+      if(b.files.length === 0){ linies.push("(sense dades)"); return; }
+      const caps = Object.keys(b.files[0]);
+      linies.push(caps.join(";"));
+      b.files.forEach(f=>{
+        linies.push(caps.map(c=>{
+          const v = String(f[c] ?? "").replace(/"/g,'""');
+          return `"${v}"`;
+        }).join(";"));
+      });
     });
     const blob = new Blob(["\ufeff" + linies.join("\n")],{type:"text/csv;charset=utf-8;"});
     const url = URL.createObjectURL(blob);
@@ -642,7 +800,36 @@ function exportaXLS(){
     a.click(); URL.revokeObjectURL(url);
   }
 }
+
 function exportaPDF(){ window.print(); }
+
+/* NOVA: PDF només amb el llistat resum + estadística de grup */
+function exportaPDFResum(){
+  if(alumnes.length === 0){ alert("No hi ha dades per exportar."); return; }
+  /* Amaguem tot el que no sigui resum */
+  const ocultar = ["#seccioAlumnes","#seccioEstadistiques","#seccioTaulaGlobal"];
+  const mostrar = ["#seccioLlistatResum","#seccioEstadisticaPreguntes"];
+  ocultar.forEach(s=>$(s).classList.add("amagat-print"));
+  mostrar.forEach(s=>$(s).classList.remove("amagat-print"));
+  /* Afegim un títol imprimible */
+  let cap = document.getElementById("capResumPrint");
+  if(!cap){
+    cap = document.createElement("div");
+    cap.id = "capResumPrint";
+    cap.innerHTML = `
+      <h2 style="font-size:1.1rem;color:#1f4e79;margin:0 0 4px">
+        Fisiologia — Resum de resultats
+      </h2>
+      <p style="font-size:.82rem;color:#5a6b7d;margin:0 0 12px">
+        Conservatori Superior de Dansa · 1r de Coreografia i Interpretació · 18/12/2026
+      </p>`;
+    document.querySelector("main").prepend(cap);
+  }
+  window.print();
+  /* Restaura els estils després d'imprimir */
+  ocultar.forEach(s=>$(s).classList.remove("amagat-print"));
+  mostrar.forEach(s=>$(s).classList.add("amagat-print"));
+}
 
 /* ================== IMPORTAR FITXES (.json) ================== */
 function validaFitxa(a){
@@ -660,7 +847,6 @@ function fusionaFitxes(noves){
     if(!a.final) a.final = "";
     if(!a.desenvolupament) a.desenvolupament = { text:"", nota:0 };
     if(typeof a.desenvolupament.nota !== "number"){
-      /* compatibilitat: si ve amb criteris antics, els sumem com a nota */
       const c = a.desenvolupament.criteris || [];
       const suma = c.reduce((s,v)=>s+(Number(v)||0),0);
       a.desenvolupament.nota = Math.min(3, Math.round(suma*10)/10);
@@ -714,6 +900,7 @@ $("#inputImportar").addEventListener("change", async (e)=>{
   e.target.value = "";
 });
 $("#btnPdf").addEventListener("click", exportaPDF);
+$("#btnPdfResum").addEventListener("click", exportaPDFResum);
 $("#btnXls").addEventListener("click", exportaXLS);
 $("#btnExportarJson").addEventListener("click", exportaTotesJson);
 $("#btnEsborrarTot").addEventListener("click", ()=>{
