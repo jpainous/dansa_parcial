@@ -69,6 +69,11 @@
   .modal .accions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
   .criteri{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
   .criteri input[type=number]{width:70px;padding:5px;border:1px solid var(--vora);border-radius:6px}
+  .caixa-nota{background:#fff8e1;border:1px solid #f0c36b;border-radius:10px;padding:10px 12px;margin:8px 0}
+  .caixa-nota .fila-nota{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .caixa-nota input[type=number]{width:90px}
+  .caixa-nota .ajuda{font-size:.78rem;color:#5a4a1a;margin-top:4px}
+  .caixa-nota .resultat-validacio{font-size:.82rem;color:#7a5d00;margin-top:4px;font-style:italic}
   @media print{
     header,.no-print,.accions-top{display:none !important}
     body{background:#fff}
@@ -148,7 +153,7 @@
     </div>
 
     <h3 style="margin-top:18px">Part 1. Test (7 punts · 0,20 per encert)</h3>
-    <p class="nota">Marca la resposta de l'alumne. L'ordre és el de la prova annexada.</p>
+    <p class="nota">Per defecte, cada pregunta surt marcada amb la <strong>resposta correcta</strong>. Només cal canviar-la si l'alumne ha respost una altra cosa.</p>
     <div class="taula-scroll" style="max-height:none">
       <table id="taulaFormulari">
         <thead><tr>
@@ -160,11 +165,19 @@
     </div>
 
     <h3 style="margin-top:18px">Part 2. Desenvolupament (3 punts)</h3>
-    <p class="nota">Enganxa o escriu la resposta de l'alumne i puntua els tres criteris (0–1 cadascun).</p>
+    <p class="nota">Enganxa o escriu la resposta de l'alumne. Si vols, pots prémer «Suggerir puntuació» per obtenir una proposta orientativa a partir del text; el valor que compta és sempre el del camp <strong>Qualificació (0,0–3,0)</strong>.</p>
     <textarea id="fDesenvolupament" placeholder="Resposta de l'alumne…"></textarea>
-    <div class="criteri"><input type="number" min="0" max="1" step="0.25" value="0" data-criteri="0"><span>Identifica la temperatura corporal com la variable regulada.</span></div>
-    <div class="criteri"><input type="number" min="0" max="1" step="0.25" value="0" data-criteri="1"><span>Descriu el temblor com a contraccions musculars involuntàries i repetides.</span></div>
-    <div class="criteri"><input type="number" min="0" max="1" step="0.25" value="0" data-criteri="2"><span>Explica que les contraccions produeixen calor i ajuden a mantenir la temperatura corporal.</span></div>
+
+    <div class="caixa-nota">
+      <div class="fila-nota">
+        <label class="camp" for="fNotaDesenvolupament" style="margin:0">Qualificació (0,0–3,0) *</label>
+        <input type="number" id="fNotaDesenvolupament" min="0" max="3" step="0.1" value="0">
+        <button type="button" class="secundari" id="btnSuggerir" style="color:var(--blau);border-color:var(--blau)">🔍 Suggerir puntuació</button>
+      </div>
+      <div class="ajuda">Aquest és el valor <strong>vàlid</strong> per al càlcul de la nota. Un decimal (p. ex. 2,5).</div>
+      <div class="resultat-validacio" id="resultatValidacio"></div>
+      <div class="ajuda" id="detallCriteris"></div>
+    </div>
 
     <div class="resum" id="resumModal"></div>
 
@@ -272,14 +285,17 @@ function puntsTest(respostes){
   (respostes||[]).forEach((r,i)=>{ if(r === PREGUNTES[i].correct) encerts++; });
   return { encerts, punts: encerts * 0.20 };
 }
+/* El valor vàlid de la part oberta és la qualificació manual (notaDesenvolupament, 0–3, un decimal) */
 function puntsDesenvolupament(a){
-  if(!a.desenvolupament) return 0;
-  return Math.min(3, (a.desenvolupament.criteris||[0,0,0]).reduce((s,v)=>s+(Number(v)||0),0));
+  if(!a || !a.desenvolupament) return 0;
+  const n = Number(a.desenvolupament.nota);
+  if(!isNaN(n) && n >= 0) return Math.min(3, Math.round(n*10)/10);
+  return 0;
 }
 function totalAlumne(a){ return puntsTest(a.respostes).punts + puntsDesenvolupament(a); }
 function estatAlumne(a){
   const teTotes = (a.respostes||[]).every(r => r !== null && r !== undefined);
-  const teDev = (a.desenvolupament?.criteris || []).some(v => Number(v) > 0);
+  const teDev = (a.desenvolupament && Number(a.desenvolupament.nota) > 0);
   return teTotes && teDev ? "complet" : "pendent";
 }
 function escapeHtml(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -312,7 +328,7 @@ function renderLlista(){
       <div>
         <div class="nom">${escapeHtml(a.nom)} ${et}</div>
         <div class="meta">${escapeHtml(a.data||"—")} · Inici ${escapeHtml(a.inici||"—")} · Final ${escapeHtml(a.final||"—")}</div>
-        <div class="meta">Test ${pT.toFixed(2)}/7 · Desenvolupament ${pD.toFixed(2)}/3 · <strong>Total ${total.toFixed(2)}/10</strong></div>
+        <div class="meta">Test ${pT.toFixed(2)}/7 · Desenvolupament ${pD.toFixed(1)}/3 · <strong>Total ${total.toFixed(2)}/10</strong></div>
       </div>
       <div class="accions no-print">
         <button type="button" class="primari" data-accio="editar" data-id="${a.id}">✏️ Editar</button>
@@ -376,7 +392,7 @@ function renderTaulaGlobal(){
     const trResum = document.createElement("tr");
     trResum.style.background = "#fafcff";
     trResum.innerHTML = `<td colspan="6" style="text-align:right;font-weight:700">Resum ${escapeHtml(a.nom)}</td>
-                         <td style="font-weight:700">${pT.toFixed(2)} + ${pD.toFixed(2)} = ${(pT+pD).toFixed(2)} / 10</td>`;
+                         <td style="font-weight:700">${pT.toFixed(2)} + ${pD.toFixed(1)} = ${(pT+pD).toFixed(2)} / 10</td>`;
     tbody.appendChild(trResum);
   });
 }
@@ -392,29 +408,34 @@ function obreFitxa(id){
   $("#fFinal").value = a?.final || "";
   $("#fDesenvolupament").value = a?.desenvolupament?.text || "";
 
-  const criteris = a?.desenvolupament?.criteris || [0,0,0];
-  $$("#modal input[data-criteri]").forEach(inp=>{
-    inp.value = Number(criteris[Number(inp.dataset.criteri)]) || 0;
-  });
+  /* Valor de la qualificació manual (0–3, un decimal) */
+  const nota = (a?.desenvolupament && typeof a.desenvolupament.nota === "number")
+    ? a.desenvolupament.nota : 0;
+  $("#fNotaDesenvolupament").value = Number(nota).toFixed(1);
+
+  /* Reinicia el resultat de validació */
+  $("#resultatValidacio").textContent = "";
+  $("#detallCriteris").textContent = "";
 
   const tbody = document.querySelector("#taulaFormulari tbody");
   tbody.innerHTML = "";
   PREGUNTES.forEach((p,i)=>{
-    const triada = a?.respostes?.[i] ?? null;
+    /* 1) PER DEFECTE, LA RESPOSTA CORRECTA (si no hi ha resposta desada) */
+    const triada = (a && a.respostes && a.respostes[i] !== undefined && a.respostes[i] !== null)
+      ? a.respostes[i] : p.correct;
     const encert = triada === p.correct;
     const tr = document.createElement("tr");
-    tr.className = encert ? "encert" : (triada===null||triada===undefined ? "pendent" : "error");
+    tr.className = encert ? "encert" : "error";
     tr.innerHTML = `
       <td>${i+1}</td>
       <td>${escapeHtml(p.titol)}</td>
       <td>${LLETRES[p.correct]}. ${escapeHtml(p.opcions[p.correct])}</td>
       <td>
         <select data-pregunta="${i}">
-          <option value="">— en blanc —</option>
           ${p.opcions.map((op,j)=>`<option value="${j}" ${triada===j?"selected":""}>${LLETRES[j]}. ${escapeHtml(op)}</option>`).join("")}
         </select>
       </td>
-      <td class="resultat-cel·la">${encert?"✔":(triada===null||triada===undefined?"—":"✘")}</td>`;
+      <td class="resultat-cel·la">${encert?"✔":"✘"}</td>`;
     tbody.appendChild(tr);
   });
   actualitzaResumModal();
@@ -422,22 +443,24 @@ function obreFitxa(id){
   tbody.querySelectorAll("select[data-pregunta]").forEach(sel=>{
     sel.addEventListener("change", ()=>{
       const i = Number(sel.dataset.pregunta);
-      const triada = sel.value === "" ? null : Number(sel.value);
+      const triada = Number(sel.value);
       const tr = sel.closest("tr");
       const encert = triada === PREGUNTES[i].correct;
-      tr.className = encert ? "encert" : (triada===null ? "pendent" : "error");
-      tr.querySelector(".resultat-cel·la").textContent = encert ? "✔" : (triada===null ? "—" : "✘");
+      tr.className = encert ? "encert" : "error";
+      tr.querySelector(".resultat-cel·la").textContent = encert ? "✔" : "✘";
       actualitzaResumModal();
     });
   });
-  $$("#modal input[data-criteri]").forEach(inp=>{
-    inp.addEventListener("input", ()=>{
-      let v = Number(inp.value);
-      if(isNaN(v)) v = 0;
-      v = Math.min(1, Math.max(0, v));
-      inp.value = v;
-      actualitzaResumModal();
-    });
+
+  /* 2) El camp de qualificació manual és el valor vàlid */
+  const inpNota = $("#fNotaDesenvolupament");
+  inpNota.addEventListener("input", ()=>{
+    let v = Number(String(inpNota.value).replace(",", "."));
+    if(isNaN(v)) v = 0;
+    v = Math.min(3, Math.max(0, v));
+    v = Math.round(v*10)/10;
+    inpNota.value = v.toFixed(1);
+    actualitzaResumModal();
   });
 
   $("#modalFons").classList.remove("amagat");
@@ -446,28 +469,69 @@ function obreFitxa(id){
 function actualitzaResumModal(){
   const respostes = llegeixRespostesModal();
   const pT = puntsTest(respostes).punts;
-  const pD = Math.min(3, llegeixCriterisModal().reduce((s,v)=>s+v,0));
+  const pD = Number($("#fNotaDesenvolupament").value) || 0;
   $("#resumModal").innerHTML = `
     <div><span>Test</span><b>${pT.toFixed(2)} / 7</b></div>
-    <div><span>Desenvolupament</span><b>${pD.toFixed(2)} / 3</b></div>
+    <div><span>Desenvolupament</span><b>${pD.toFixed(1)} / 3</b></div>
     <div><span>Total</span><b>${(pT+pD).toFixed(2)} / 10</b></div>`;
 }
 
 function llegeixRespostesModal(){
   const r = new Array(PREGUNTES.length).fill(null);
   $$("#taulaFormulari select[data-pregunta]").forEach(sel=>{
-    r[Number(sel.dataset.pregunta)] = sel.value === "" ? null : Number(sel.value);
+    r[Number(sel.dataset.pregunta)] = Number(sel.value);
   });
   return r;
 }
-function llegeixCriterisModal(){
+
+/* ================== VALIDACIÓ ORIENTATIVA DEL TEXT OBERT ================== */
+/* Retorna {punts: 0..3, criteris:[0..1,0..1,0..1], detall:"..."} segons paraules clau */
+function suggereixPuntuacio(text){
+  const t = (text||"").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const c = [0,0,0];
-  $$("#modal input[data-criteri]").forEach(inp=>{
-    c[Number(inp.dataset.criteri)] = Number(inp.value) || 0;
-  });
-  return c;
+
+  /* Criteri 0: identifica la temperatura corporal com la variable regulada */
+  if(/(temperatura|termoreg|calor corporal|temperatura corporal)/.test(t)) c[0] = 1;
+
+  /* Criteri 1: descriu el temblor com a contraccions musculars involuntàries i repetides */
+  const teTemblor = /(tirit|tremol|temblor|shiver|tremor)/.test(t);
+  const teContraccio = /(contracc|contract|contraccion)/.test(t);
+  const teInvoluntari = /(involunt|involuntari|automatic|no voluntari)/.test(t);
+  const teRepetit = /(repet|reiterad|continu|successi|repetid)/.test(t);
+  if(teTemblor && teContraccio && (teInvoluntari || teRepetit)) c[1] = 1;
+  else if(teTemblor && teContraccio) c[1] = 0.5;
+
+  /* Criteri 2: explica que les contraccions produeixen calor i ajuden a mantenir la temperatura */
+  const teCalor = /(calor|escalf|thermogen|termogen|allibera.*calor|produeix.*calor)/.test(t);
+  const teManté = /(manten|conserv|regular|equilibri|homeostas|estabil)/.test(t);
+  if(teCalor && teManté) c[2] = 1;
+  else if(teCalor) c[2] = 0.5;
+
+  const total = Math.round((c[0]+c[1]+c[2])*10)/10;
+  return { punts: total, criteris: c };
 }
 
+/* Botó «Suggerir puntuació»: analitza el text i proposa un valor, però NO sobreescriu
+   el camp de qualificació sense que la professora ho vulgui. Mostra el resultat. */
+$("#btnSuggerir").addEventListener("click", ()=>{
+  const text = $("#fDesenvolupament").value;
+  if(!text.trim()){
+    $("#resultatValidacio").textContent = "Escriu o enganxa primer la resposta de l'alumne.";
+    $("#detallCriteris").textContent = "";
+    return;
+  }
+  const r = suggereixPuntuacio(text);
+  const c = r.criteris;
+  $("#resultatValidacio").textContent =
+    `Proposta orientativa segons el text: ${r.punts.toFixed(1)} / 3 ` +
+    `(criteri 1: ${c[0]}, criteri 2: ${c[1]}, criteri 3: ${c[2]}).`;
+  $("#detallCriteris").textContent =
+    "Aquest valor és només una ajuda: el que compta és el número del camp «Qualificació». " +
+    "Si vols acceptar-lo, copia'l al camp.";
+});
+
+/* ================== DESAR FITXA ================== */
 function desaFitxa(){
   const nom = $("#fNom").value.trim();
   if(!nom){ alert("Cal indicar el nom de l'alumne."); return; }
@@ -478,7 +542,10 @@ function desaFitxa(){
     inici: $("#fInici").value.trim(),
     final: $("#fFinal").value.trim(),
     respostes: llegeixRespostesModal(),
-    desenvolupament: { text: $("#fDesenvolupament").value.trim(), criteris: llegeixCriterisModal() }
+    desenvolupament: {
+      text: $("#fDesenvolupament").value.trim(),
+      nota: Math.round((Number($("#fNotaDesenvolupament").value)||0)*10)/10
+    }
   };
   if(idEditat){
     const i = alumnes.findIndex(a=>a.id===idEditat);
@@ -499,7 +566,7 @@ function esborraAlumne(id){
 
 function tancaModal(){ $("#modalFons").classList.add("amagat"); idEditat = null; }
 
-/* ================== FORMAT UNIFICAT D'EXPORTACIÓ (sense Grup) ================== */
+/* ================== FORMAT UNIFICAT D'EXPORTACIÓ ================== */
 function generaFilesExportacio(alumnes){
   const files = [];
   alumnes.forEach(a=>{
@@ -530,8 +597,8 @@ function generaFilesExportacio(alumnes){
       Pregunta: DESENVOLUPAMENT_CA,
       Resposta_correcta: "Vegeu pauta de correcció",
       Resposta_alumne: a.desenvolupament?.text || "(en blanc)",
-      Resultat: `Criteris: ${(a.desenvolupament?.criteris||[0,0,0]).join(" / ")}`,
-      Punts: pD.toFixed(2),
+      Resultat: `Nota manual: ${pD.toFixed(1)} / 3`,
+      Punts: pD.toFixed(1),
       Punts_test: "", Punts_desenvolupament: "", Punts_total: ""
     });
     files.push({
@@ -541,10 +608,10 @@ function generaFilesExportacio(alumnes){
       Pregunta: "RESUM (test + desenvolupament)",
       Resposta_correcta: "",
       Resposta_alumne: "",
-      Resultat: `Test ${pT.toFixed(2)}/7 + Desenvolupament ${pD.toFixed(2)}/3`,
+      Resultat: `Test ${pT.toFixed(2)}/7 + Desenvolupament ${pD.toFixed(1)}/3`,
       Punts: "",
       Punts_test: pT.toFixed(2),
-      Punts_desenvolupament: pD.toFixed(2),
+      Punts_desenvolupament: pD.toFixed(1),
       Punts_total: (pT+pD).toFixed(2)
     });
   });
@@ -577,7 +644,7 @@ function exportaXLS(){
 }
 function exportaPDF(){ window.print(); }
 
-/* ================== OPCIÓ B: IMPORTAR FITXES (.json) ================== */
+/* ================== IMPORTAR FITXES (.json) ================== */
 function validaFitxa(a){
   return a && typeof a.nom === "string" && Array.isArray(a.respostes)
          && a.respostes.length === PREGUNTES.length;
@@ -591,16 +658,21 @@ function fusionaFitxes(noves){
     if(!a.data) a.data = "";
     if(!a.inici) a.inici = "";
     if(!a.final) a.final = "";
-    if(!a.desenvolupament) a.desenvolupament = { text:"", criteris:[0,0,0] };
-    if(!Array.isArray(a.desenvolupament.criteris)) a.desenvolupament.criteris = [0,0,0];
-    delete a.grup; // per si arriba un JSON antic amb grup
+    if(!a.desenvolupament) a.desenvolupament = { text:"", nota:0 };
+    if(typeof a.desenvolupament.nota !== "number"){
+      /* compatibilitat: si ve amb criteris antics, els sumem com a nota */
+      const c = a.desenvolupament.criteris || [];
+      const suma = c.reduce((s,v)=>s+(Number(v)||0),0);
+      a.desenvolupament.nota = Math.min(3, Math.round(suma*10)/10);
+    }
+    delete a.grup;
 
     const i = alumnes.findIndex(x=>x.id === a.id);
     if(i >= 0){
       const actual = alumnes[i];
-      const teCriteris = (a.desenvolupament?.criteris || []).some(v=>Number(v)>0);
-      const actualTeCriteris = (actual.desenvolupament?.criteris || []).some(v=>Number(v)>0);
-      if(teCriteris && !actualTeCriteris){ alumnes[i] = a; actualitzades++; }
+      const teNota = Number(a.desenvolupament?.nota)>0;
+      const actualTeNota = Number(actual.desenvolupament?.nota)>0;
+      if(teNota && !actualTeNota){ alumnes[i] = a; actualitzades++; }
     }else{
       alumnes.push(a); afegides++;
     }
@@ -610,7 +682,7 @@ function fusionaFitxes(noves){
   alert(`Importació completada:\n· Afegides: ${afegides}\n· Actualitzades: ${actualitzades}\n· Rebutjades: ${rebutjades}`);
 }
 
-/* ================== OPCIÓ B: EXPORTAR TOTES (.json) ================== */
+/* ================== EXPORTAR TOTES (.json) ================== */
 function exportaTotesJson(){
   if(alumnes.length === 0){ alert("No hi ha dades per exportar."); return; }
   const blob = new Blob([JSON.stringify(alumnes, null, 2)], {type:"application/json"});
